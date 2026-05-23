@@ -91,7 +91,11 @@ const NotesMarketplace = () => {
         </div>
         <Button variant="primary" icon={<Upload size={18} />} onClick={() => {
           if (user) {
-            setIsUploadModalOpen(true);
+            if (user.emailVerified) {
+              setIsUploadModalOpen(true);
+            } else {
+              toast.error('Please verify your email to upload notes.');
+            }
           } else {
             toast.error('Please login to upload notes.');
             // Alternatively we could use navigate('/login') but we need to import useNavigate

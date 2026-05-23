@@ -95,7 +95,11 @@ const Electronics = () => {
         </div>
         <Button variant="primary" icon={<Plus size={18} />} onClick={() => {
           if (user) {
-            setIsAddModalOpen(true);
+            if (user.emailVerified) {
+              setIsAddModalOpen(true);
+            } else {
+              toast.error('Please verify your email to list electronics.');
+            }
           } else {
             toast.error('Please login to list electronics.');
           }

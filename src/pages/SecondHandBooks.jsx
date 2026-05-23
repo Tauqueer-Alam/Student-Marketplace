@@ -98,7 +98,11 @@ const SecondHandBooks = () => {
         </div>
         <Button variant="primary" icon={<Plus size={18} />} onClick={() => {
           if (user) {
-            setIsSellModalOpen(true);
+            if (user.emailVerified) {
+              setIsSellModalOpen(true);
+            } else {
+              toast.error('Please verify your email to sell books.');
+            }
           } else {
             toast.error('Please login to sell books.');
           }

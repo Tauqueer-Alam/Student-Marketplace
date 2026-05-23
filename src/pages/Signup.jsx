@@ -33,8 +33,8 @@ const Signup = () => {
     try {
       if (name && email && password) {
         await register(name, email, password);
-        toast.success('Account created successfully!');
-        navigate('/');
+        toast.success('Account created! Please verify your email.');
+        navigate('/verify-email');
       }
     } catch (err) {
       const message = getFriendlyErrorMessage(err.code);

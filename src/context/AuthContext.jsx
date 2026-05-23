@@ -5,7 +5,8 @@ import {
   signOut, 
   onAuthStateChanged,
   sendPasswordResetEmail,
-  updateProfile
+  updateProfile,
+  sendEmailVerification
 } from 'firebase/auth';
 import { auth } from '../firebase';
 
@@ -22,7 +23,8 @@ export const AuthProvider = ({ children }) => {
           id: currentUser.uid,
           email: currentUser.email,
           name: currentUser.displayName || currentUser.email.split('@')[0],
-          avatar: '🎓'
+          avatar: '🎓',
+          emailVerified: currentUser.emailVerified
         });
       } else {
         setUser(null);
@@ -36,6 +38,7 @@ export const AuthProvider = ({ children }) => {
   const register = async (name, email, password) => {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(userCredential.user, { displayName: name });
+    await sendEmailVerification(userCredential.user);
   };
 
   const login = async (email, password) => {
@@ -50,13 +53,17 @@ export const AuthProvider = ({ children }) => {
     await sendPasswordResetEmail(auth, email);
   };
 
+  const resendVerification = async () => {
+    if (auth.currentUser) {
+      await sendEmailVerification(auth.currentUser);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, resetPassword, loading }}>
+    <AuthContext.Provider value={{ user, login, register, logout, resetPassword, resendVerification, loading }}>
       {!loading && children}
     </AuthContext.Provider>
   );
 };
 
 export const useAuth = () => useContext(AuthContext);
-
-

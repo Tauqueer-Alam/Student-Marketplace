@@ -17,10 +17,11 @@ const ForgotPassword = () => {
     
     try {
       await resetPassword(email);
-      toast.success('Password reset email sent! Check your inbox.');
+      toast.success('Password reset email sent! Check your inbox (and spam folder).');
       navigate('/login');
     } catch (err) {
-      toast.error('Failed to send reset email. Please check the email address.');
+      console.error('Password reset error:', err);
+      toast.error(err.message || 'Failed to send reset email. Please check the email address.');
     } finally {
       setIsLoading(false);
     }
