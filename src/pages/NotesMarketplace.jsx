@@ -89,7 +89,14 @@ const NotesMarketplace = () => {
           <h1 className="text-gradient">Notes Hub</h1>
           <p style={{ color: 'var(--text-muted)' }}>Find top-rated notes from seniors</p>
         </div>
-        <Button variant="primary" icon={<Upload size={18} />} onClick={() => setIsUploadModalOpen(true)}>Upload</Button>
+        <Button variant="primary" icon={<Upload size={18} />} onClick={() => {
+          if (user) {
+            setIsUploadModalOpen(true);
+          } else {
+            toast.error('Please login to upload notes.');
+            // Alternatively we could use navigate('/login') but we need to import useNavigate
+          }
+        }}>Upload</Button>
       </header>
 
       <SearchBar 

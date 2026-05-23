@@ -93,7 +93,13 @@ const Electronics = () => {
           <h1 className="text-gradient">Tech Marketplace</h1>
           <p style={{ color: 'var(--text-muted)' }}>Gadgets and accessories from students</p>
         </div>
-        <Button variant="primary" icon={<Plus size={18} />} onClick={() => setIsAddModalOpen(true)}>List Tech</Button>
+        <Button variant="primary" icon={<Plus size={18} />} onClick={() => {
+          if (user) {
+            setIsAddModalOpen(true);
+          } else {
+            toast.error('Please login to list electronics.');
+          }
+        }}>List Tech</Button>
       </header>
 
       <SearchBar placeholder="Search laptops, calculators, phones..." onSearch={(q) => setSearchQuery(q)} />

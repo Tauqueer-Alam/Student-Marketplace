@@ -87,7 +87,13 @@ const HostelRoommates = () => {
           <h1 className="text-gradient">Accommodation</h1>
           <p style={{ color: 'var(--text-muted)' }}>Find PGs and perfect roommates</p>
         </div>
-        <Button variant="primary" icon={<Plus size={18} />} onClick={() => setIsAddModalOpen(true)}>Post Ad</Button>
+        <Button variant="primary" icon={<Plus size={18} />} onClick={() => {
+          if (user) {
+            setIsAddModalOpen(true);
+          } else {
+            toast.error('Please login to post ads.');
+          }
+        }}>Post Ad</Button>
       </header>
 
       <SearchBar placeholder="Search location or preferences..." onSearch={q => setSearchQuery(q)} />

@@ -96,7 +96,13 @@ const SecondHandBooks = () => {
           <h1 className="text-gradient">Books Marketplace</h1>
           <p style={{ color: 'var(--text-muted)' }}>Buy and sell second-hand books</p>
         </div>
-        <Button variant="primary" icon={<Plus size={18} />} onClick={() => setIsSellModalOpen(true)}>Sell Book</Button>
+        <Button variant="primary" icon={<Plus size={18} />} onClick={() => {
+          if (user) {
+            setIsSellModalOpen(true);
+          } else {
+            toast.error('Please login to sell books.');
+          }
+        }}>Sell Book</Button>
       </header>
 
       <SearchBar 

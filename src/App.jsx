@@ -31,16 +31,16 @@ const AppContent = () => {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/" element={<ProtectedRoute><NotesMarketplace /></ProtectedRoute>} />
-          <Route path="/books" element={<ProtectedRoute><SecondHandBooks /></ProtectedRoute>} />
-          <Route path="/electronics" element={<ProtectedRoute><Electronics /></ProtectedRoute>} />
-          <Route path="/hostel" element={<ProtectedRoute><HostelRoommates /></ProtectedRoute>} />
-          <Route path="/freelance" element={<ProtectedRoute><TutorFreelance /></ProtectedRoute>} />
+          <Route path="/" element={<NotesMarketplace />} />
+          <Route path="/books" element={<SecondHandBooks />} />
+          <Route path="/electronics" element={<Electronics />} />
+          <Route path="/hostel" element={<HostelRoommates />} />
+          <Route path="/freelance" element={<TutorFreelance />} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      {user && <Navigation />}
+      <Navigation />
     </div>
   );
 };
