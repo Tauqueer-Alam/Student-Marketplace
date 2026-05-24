@@ -154,7 +154,7 @@ const Electronics = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem' }}>
                   <span style={{ fontWeight: 'bold', color: 'var(--primary-color)' }}>{item.price}</span>
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    {(item.sellerId === user?.id || (item.sellerName === 'You' && !item.sellerId)) ? (
+                    {(item.sellerId === user?.id || (item.sellerName === 'You' && !item.sellerId) || user?.isAdmin) ? (
                       <Button 
                         variant="outline" 
                         size="sm" 

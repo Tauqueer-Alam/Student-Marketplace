@@ -165,7 +165,7 @@ const SecondHandBooks = () => {
               </div>
               
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.8rem' }}>
-                {(book.sellerId === user?.id || (book.sellerName === 'You' && !book.sellerId)) ? (
+                {(book.sellerId === user?.id || (book.sellerName === 'You' && !book.sellerId) || user?.isAdmin) ? (
                   <Button 
                     variant="outline" 
                     size="sm" 

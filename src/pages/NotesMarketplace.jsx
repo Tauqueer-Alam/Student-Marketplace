@@ -154,7 +154,7 @@ const NotesMarketplace = () => {
                   {note.price}
                 </span>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  {(note.authorId === user?.id || (note.author === 'You' && !note.authorId)) ? (
+                  {(note.authorId === user?.id || (note.author === 'You' && !note.authorId) || user?.isAdmin) ? (
                     <Button 
                       variant="outline" 
                       size="sm" 

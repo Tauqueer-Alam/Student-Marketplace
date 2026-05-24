@@ -19,12 +19,18 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       if (currentUser) {
+        // List of admin emails
+        const adminEmails = ['tauqueeralam715@gmail.com', 'tauqueer0410@gmail.com', 'admin@tauqueeralam.com', 'tauqueeralam@gmail.com'];
+        const userEmail = currentUser.email?.toLowerCase();
+        const isAdmin = adminEmails.includes(userEmail);
+
         setUser({
           id: currentUser.uid,
           email: currentUser.email,
           name: currentUser.displayName || currentUser.email.split('@')[0],
           avatar: '🎓',
-          emailVerified: currentUser.emailVerified
+          emailVerified: currentUser.emailVerified,
+          isAdmin: isAdmin
         });
       } else {
         setUser(null);

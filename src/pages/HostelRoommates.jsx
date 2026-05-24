@@ -140,7 +140,7 @@ const HostelRoommates = () => {
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
                     <span style={{ fontWeight: 'bold', color: 'var(--text-main)' }}>{listing.rent}</span>
-                    {(listing.posterId === user?.id || (listing.posterName === 'You' && !listing.posterId)) && (
+                    {(listing.posterId === user?.id || (listing.posterName === 'You' && !listing.posterId) || user?.isAdmin) && (
                       <Button 
                         variant="outline" 
                         size="sm" 
