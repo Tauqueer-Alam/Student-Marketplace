@@ -14,6 +14,9 @@ import Signup from './pages/Signup';
 import Profile from './pages/Profile';
 import ForgotPassword from './pages/ForgotPassword';
 import VerifyEmail from './pages/VerifyEmail';
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import TermsConditions from './pages/TermsConditions';
+import Disclaimer from './pages/Disclaimer';
 
 const ProtectedRoute = ({ children }) => {
   const { user } = useAuth();
@@ -40,6 +43,9 @@ const AppContent = () => {
           <Route path="/hostel" element={<HostelRoommates />} />
           <Route path="/freelance" element={<TutorFreelance />} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms-conditions" element={<TermsConditions />} />
+          <Route path="/disclaimer" element={<Disclaimer />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

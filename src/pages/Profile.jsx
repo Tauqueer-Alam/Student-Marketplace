@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import Button from '../components/Button';
 import Card from '../components/Card';
 import { LogOut, User, Mail, ShieldCheck, Package, Book, Home, Laptop } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { getNotes, getBooks, getElectronics, getHostels } from '../utils/storage';
 
 const Profile = () => {
@@ -99,7 +100,33 @@ const Profile = () => {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <Card style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '1rem', cursor: 'pointer', border: '1px solid rgba(239, 68, 68, 0.2)' }} onClick={logout}>
+        <h3 style={{ marginTop: '1rem', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <ShieldCheck size={20} color="var(--primary-color)" /> App Information
+        </h3>
+        
+        <Card style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <a href="https://www.tauqueeralam.com/about" target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.5rem 0', color: 'var(--text-main)', textDecoration: 'none' }}>
+            <span style={{ color: 'var(--primary-color)' }}>•</span> About Us
+          </a>
+          <div style={{ height: '1px', background: 'var(--surface-border)' }}></div>
+          <a href="https://www.tauqueeralam.com/contact" target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.5rem 0', color: 'var(--text-main)', textDecoration: 'none' }}>
+            <span style={{ color: 'var(--primary-color)' }}>•</span> Contact Us
+          </a>
+          <div style={{ height: '1px', background: 'var(--surface-border)' }}></div>
+          <Link to="/privacy-policy" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.5rem 0', color: 'var(--text-main)', textDecoration: 'none' }}>
+            <span style={{ color: 'var(--primary-color)' }}>•</span> Privacy Policy
+          </Link>
+          <div style={{ height: '1px', background: 'var(--surface-border)' }}></div>
+          <Link to="/terms-conditions" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.5rem 0', color: 'var(--text-main)', textDecoration: 'none' }}>
+            <span style={{ color: 'var(--primary-color)' }}>•</span> Terms & Conditions
+          </Link>
+          <div style={{ height: '1px', background: 'var(--surface-border)' }}></div>
+          <Link to="/disclaimer" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.5rem 0', color: 'var(--text-main)', textDecoration: 'none' }}>
+            <span style={{ color: 'var(--primary-color)' }}>•</span> Disclaimer
+          </Link>
+        </Card>
+
+        <Card style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '1rem', cursor: 'pointer', border: '1px solid rgba(239, 68, 68, 0.2)', marginTop: '1rem' }} onClick={logout}>
           <div style={{ padding: '0.5rem', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 'var(--border-radius-sm)', color: 'var(--danger)' }}>
             <LogOut size={20} />
           </div>
