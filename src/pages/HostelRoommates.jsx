@@ -55,9 +55,16 @@ const HostelRoommates = () => {
     e.preventDefault();
     setIsLoading(true);
 
+    // Auto-prefix 91 if a 10-digit number is provided
+    let finalWhatsapp = formData.whatsapp.replace(/\D/g, '');
+    if (finalWhatsapp.length === 10) {
+      finalWhatsapp = '91' + finalWhatsapp;
+    }
+
     try {
       const newItem = await saveHostel({
         ...formData,
+        whatsapp: finalWhatsapp,
         rent: `₹${formData.rent}/mo`,
         posterName: user?.name || 'Anonymous',
         posterId: user?.id || 'anon'
@@ -207,7 +214,7 @@ const HostelRoommates = () => {
               <label>WhatsApp Number</label>
               <input 
                 type="tel" 
-                placeholder="e.g., 919876543210" 
+                placeholder="e.g., 9876543210" 
                 required 
                 value={formData.whatsapp} 
                 onChange={e => setFormData({...formData, whatsapp: e.target.value})} 

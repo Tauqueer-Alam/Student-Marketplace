@@ -53,6 +53,12 @@ const Electronics = () => {
     e.preventDefault();
     setIsLoading(true);
 
+    // Auto-prefix 91 if a 10-digit number is provided
+    let finalWhatsapp = formData.whatsapp.replace(/\D/g, '');
+    if (finalWhatsapp.length === 10) {
+      finalWhatsapp = '91' + finalWhatsapp;
+    }
+
     try {
       const icons = {
         'Calculators': '🧮',
@@ -63,6 +69,7 @@ const Electronics = () => {
 
       const newItem = await saveElectronics({
         ...formData,
+        whatsapp: finalWhatsapp,
         price: `₹${formData.price}`,
         icon: icons[formData.category] || '🔌',
         sellerName: user?.name || 'Anonymous',
@@ -216,7 +223,7 @@ const Electronics = () => {
             <label>WhatsApp Number</label>
             <input 
               type="tel" 
-              placeholder="e.g., 919876543210" 
+              placeholder="e.g., 9876543210" 
               required 
               value={formData.whatsapp} 
               onChange={e => setFormData({...formData, whatsapp: e.target.value})} 

@@ -55,9 +55,17 @@ const NotesMarketplace = () => {
   const handleUploadSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
+    
+    // Auto-prefix 91 if a 10-digit number is provided
+    let finalWhatsapp = formData.whatsapp.replace(/\D/g, '');
+    if (finalWhatsapp.length === 10) {
+      finalWhatsapp = '91' + finalWhatsapp;
+    }
+
     try {
       const newNote = await saveNote({
         ...formData,
+        whatsapp: finalWhatsapp,
         price: formData.price === '0' || formData.price === '' ? 'Free' : `₹${formData.price}`,
         semester: `Sem ${formData.semester}`,
         author: user?.name || 'Anonymous Student',
@@ -218,12 +226,11 @@ const NotesMarketplace = () => {
             <label>WhatsApp Number</label>
             <input 
               type="tel" 
-              placeholder="e.g., 919876543210" 
+              placeholder="e.g., 9876543210" 
               required 
               value={formData.whatsapp} 
               onChange={e => setFormData({...formData, whatsapp: e.target.value})} 
             />
-            <small style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>Include country code (e.g., 91 for India)</small>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1.5rem' }}>
             <Button variant="secondary" onClick={() => setIsUploadModalOpen(false)}>Cancel</Button>
