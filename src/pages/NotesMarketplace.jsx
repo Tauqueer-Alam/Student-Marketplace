@@ -3,18 +3,19 @@ import Card from '../components/Card';
 import Button from '../components/Button';
 import SearchBar from '../components/SearchBar';
 import Modal from '../components/Modal';
-import { Upload, Filter, Star, Trash2 } from 'lucide-react';
+import { Upload, Filter, Star, Trash2, Share2, GraduationCap, Heart } from 'lucide-react';
 import { getNotes, saveNote, deleteNote } from '../utils/storage';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
 const NotesMarketplace = () => {
-  const { user } = useAuth();
+  const { user, toggleWishlist, wishlist } = useAuth();
   const [notes, setNotes] = useState([]);
   const [filteredNotes, setFilteredNotes] = useState([]);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('All');
+  const [showMyCollegeOnly, setShowMyCollegeOnly] = useState(false);
   const courses = ['All', 'B.Tech', 'B.Sc', 'MBA', 'B.Pharma', 'Law', 'Media', 'Others'];
 
   // Form State
@@ -49,8 +50,13 @@ const NotesMarketplace = () => {
       result = result.filter(n => n.course === activeFilter);
     }
     
+    // Apply Filter (by college)
+    if (showMyCollegeOnly && user?.college && user.college !== 'Not specified') {
+      result = result.filter(n => n.college === user.college);
+    }
+    
     setFilteredNotes(result);
-  }, [searchQuery, activeFilter, notes]);
+  }, [searchQuery, activeFilter, showMyCollegeOnly, notes, user]);
 
   const handleUploadSubmit = async (e) => {
     e.preventDefault();
@@ -70,6 +76,7 @@ const NotesMarketplace = () => {
         semester: `Sem ${formData.semester}`,
         author: user?.name || 'Anonymous Student',
         authorId: user?.id || 'anon',
+        college: user?.college || 'Not specified',
         rating: 5.0
       });
       setNotes([newNote, ...notes]);
@@ -88,6 +95,22 @@ const NotesMarketplace = () => {
     const message = `Hi, I'm interested in your notes: "${note.title}" for ${note.subject} (${note.course}). Is it still available?`;
     const whatsappUrl = `https://wa.me/${note.whatsapp}?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
+  };
+
+  const handleShare = async (note) => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Student Marketplace - ${note.title}`,
+          text: `Check out notes for "${note.title}" (${note.subject}) on Student Marketplace!`,
+          url: window.location.href,
+        });
+      } catch (error) {
+        console.log('Error sharing:', error);
+      }
+    } else {
+      toast.error('Sharing is not supported on this browser.');
+    }
   };
 
   return (
@@ -129,15 +152,37 @@ const NotesMarketplace = () => {
             {filter === 'All' ? 'All Courses' : filter}
           </Button>
         ))}
+        {user?.college && user.college !== 'Not specified' && (
+          <Button 
+            variant={showMyCollegeOnly ? "primary" : "outline"} 
+            size="sm" 
+            onClick={() => setShowMyCollegeOnly(!showMyCollegeOnly)}
+            icon={<GraduationCap size={14} />}
+            style={{ 
+              whiteSpace: 'nowrap', 
+              marginLeft: 'auto', 
+              borderColor: showMyCollegeOnly ? 'transparent' : 'var(--accent-color)', 
+              color: showMyCollegeOnly ? '#fff' : 'var(--accent-color)' 
+            }}
+          >
+            My College Only
+          </Button>
+        )}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
         {filteredNotes.length === 0 ? (
           <p style={{ color: 'var(--text-muted)' }}>No notes found.</p>
         ) : (
-          filteredNotes.map(note => (
-            <Card key={note.id} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          filteredNotes.map(note => {
+            const isSaved = wishlist?.some(w => w.id === note.id);
+            return (
+            <Card key={note.id} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', position: 'relative' }}>
+              <button onClick={() => toggleWishlist(note)} style={{ position: 'absolute', top: '10px', right: '10px', background: 'var(--surface-solid)', border: '1px solid var(--surface-border)', borderRadius: '50%', padding: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Heart size={18} fill={isSaved ? "var(--secondary-color)" : "transparent"} color={isSaved ? "var(--secondary-color)" : "var(--text-muted)"} />
+              </button>
+              
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingRight: '2.5rem' }}>
                 <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', background: 'rgba(99, 102, 241, 0.1)', color: 'var(--primary-color)', borderRadius: 'var(--border-radius-pill)' }}>
                   {note.semester} • {note.course || note.subject}
                 </span>
@@ -147,7 +192,9 @@ const NotesMarketplace = () => {
               </div>
               
               <h3 style={{ marginTop: '0.5rem', fontSize: '1.2rem' }}>{note.title}</h3>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>By {note.author}</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                By {note.author} {note.college && note.college !== 'Not specified' ? `• ${note.college}` : ''}
+              </p>
               
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem' }}>
                 <span style={{ fontWeight: 'bold', fontSize: '1.1rem', color: note.price === 'Free' ? 'var(--success)' : 'var(--text-main)' }}>
@@ -172,10 +219,20 @@ const NotesMarketplace = () => {
                   ) : (
                     <Button variant="primary" size="sm" fullWidth onClick={() => handleContactSeller(note)}>Get Notes</Button>
                   )}
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => handleShare(note)}
+                    style={{ padding: '0.5rem', minWidth: '40px' }}
+                    title="Share these notes"
+                  >
+                    <Share2 size={16} />
+                  </Button>
                 </div>
               </div>
             </Card>
-          ))
+            );
+          })
         )}
       </div>
 

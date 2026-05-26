@@ -3,19 +3,21 @@ import Card from '../components/Card';
 import Button from '../components/Button';
 import SearchBar from '../components/SearchBar';
 import Modal from '../components/Modal';
-import { Plus, BookMarked, Trash2, Filter } from 'lucide-react';
-import { getBooks, saveBook, deleteBook } from '../utils/storage';
+import { Plus, BookMarked, Trash2, Filter, Share2, GraduationCap, Heart, Image as ImageIcon } from 'lucide-react';
+import { getBooks, saveBook, deleteBook, uploadImage } from '../utils/storage';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
 const SecondHandBooks = () => {
-  const { user } = useAuth();
+  const { user, toggleWishlist, wishlist } = useAuth();
   const [books, setBooks] = useState([]);
   const [filteredBooks, setFilteredBooks] = useState([]);
   const [isSellModalOpen, setIsSellModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('All');
+  const [showMyCollegeOnly, setShowMyCollegeOnly] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [imageFile, setImageFile] = useState(null);
 
   const courses = ['All', 'B.Tech', 'B.Sc', 'MBA', 'B.Pharma', 'Law', 'Media', 'Others'];
 
@@ -56,8 +58,13 @@ const SecondHandBooks = () => {
       result = result.filter(b => b.course === activeFilter);
     }
 
+    // Apply Filter (by college)
+    if (showMyCollegeOnly && user?.college && user.college !== 'Not specified') {
+      result = result.filter(b => b.college === user.college);
+    }
+
     setFilteredBooks(result);
-  }, [searchQuery, activeFilter, books]);
+  }, [searchQuery, activeFilter, showMyCollegeOnly, books, user]);
 
   const handleSellSubmit = async (e) => {
     e.preventDefault();
@@ -70,6 +77,13 @@ const SecondHandBooks = () => {
     }
 
     try {
+      let imgUrl = '📚';
+      if (imageFile) {
+        toast.loading('Uploading image...', { id: 'upload' });
+        imgUrl = await uploadImage(imageFile, 'books');
+        toast.dismiss('upload');
+      }
+
       const newBook = await saveBook({
         ...formData,
         whatsapp: finalWhatsapp,
@@ -77,10 +91,12 @@ const SecondHandBooks = () => {
         originalPrice: `₹${formData.originalPrice}`,
         sellerName: user?.name || 'Anonymous',
         sellerId: user?.id || 'anon',
-        img: '📚' // Mock image since we aren't uploading files yet
+        college: user?.college || 'Not specified',
+        imgUrl: imgUrl 
       });
       setBooks([newBook, ...books]);
       setFormData({ title: '', author: '', course: 'B.Tech', condition: 'Good', originalPrice: '', price: '', whatsapp: '' });
+      setImageFile(null);
       setIsSellModalOpen(false);
       toast.success('Book listed successfully!');
     } catch (error) {
@@ -95,6 +111,22 @@ const SecondHandBooks = () => {
     const message = `Hi, I'm interested in buying your book: "${book.title}" for ${book.course}. Is it still available?`;
     const whatsappUrl = `https://wa.me/${book.whatsapp}?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
+  };
+
+  const handleShare = async (book) => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Student Marketplace - ${book.title}`,
+          text: `Check out "${book.title}" by ${book.author} for ${book.course} on Student Marketplace!`,
+          url: window.location.href,
+        });
+      } catch (error) {
+        console.log('Error sharing:', error);
+      }
+    } else {
+      toast.error('Sharing is not supported on this browser.');
+    }
   };
 
   return (
@@ -135,36 +167,69 @@ const SecondHandBooks = () => {
             {filter === 'All' ? 'All Courses' : filter}
           </Button>
         ))}
+        {user?.college && user.college !== 'Not specified' && (
+          <Button 
+            variant={showMyCollegeOnly ? "primary" : "outline"} 
+            size="sm" 
+            onClick={() => setShowMyCollegeOnly(!showMyCollegeOnly)}
+            icon={<GraduationCap size={14} />}
+            style={{ 
+              whiteSpace: 'nowrap', 
+              marginLeft: 'auto', 
+              borderColor: showMyCollegeOnly ? 'transparent' : 'var(--accent-color)', 
+              color: showMyCollegeOnly ? '#fff' : 'var(--accent-color)' 
+            }}
+          >
+            My College Only
+          </Button>
+        )}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '1rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '1rem' }}>
         {filteredBooks.length === 0 ? (
           <p style={{ color: 'var(--text-muted)' }}>No books found.</p>
         ) : (
-          filteredBooks.map(book => (
-            <Card key={book.id} style={{ padding: '1rem' }}>
-              <div style={{ 
-                height: '120px', 
-                background: 'var(--surface-solid)', 
-                borderRadius: 'var(--border-radius-sm)', 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center',
-                fontSize: '4rem',
-                marginBottom: '1rem'
-              }}>
-                {book.img}
-              </div>
+          filteredBooks.map(book => {
+            const isSaved = wishlist?.some(w => w.id === book.id);
+            return (
+            <Card key={book.id} style={{ padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column', height: '100%' }}>
+              {book.imgUrl && book.imgUrl.startsWith('http') ? (
+                <div style={{ height: '160px', width: '100%', overflow: 'hidden', position: 'relative' }}>
+                  <img src={book.imgUrl} alt={book.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <button onClick={() => toggleWishlist(book)} style={{ position: 'absolute', top: '10px', right: '10px', background: 'rgba(0,0,0,0.5)', border: 'none', borderRadius: '50%', padding: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Heart size={18} fill={isSaved ? "var(--secondary-color)" : "transparent"} color={isSaved ? "var(--secondary-color)" : "white"} />
+                  </button>
+                </div>
+              ) : (
+                <div style={{ 
+                  height: '140px', 
+                  background: 'var(--surface-solid)', 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  fontSize: '4rem',
+                  position: 'relative'
+                }}>
+                  {book.imgUrl || '📚'}
+                  <button onClick={() => toggleWishlist(book)} style={{ position: 'absolute', top: '10px', right: '10px', background: 'rgba(0,0,0,0.5)', border: 'none', borderRadius: '50%', padding: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Heart size={18} fill={isSaved ? "var(--secondary-color)" : "transparent"} color={isSaved ? "var(--secondary-color)" : "white"} />
+                  </button>
+                </div>
+              )}
               
-              <h3 style={{ fontSize: '1.2rem', marginBottom: '0.3rem' }}>{book.title}</h3>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.8rem' }}>{book.course} • by {book.author} • {book.condition}</p>
+              <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                <h3 style={{ fontSize: '1.2rem', marginBottom: '0.3rem' }}>{book.title}</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.8rem' }}>
+                {book.course} • by {book.author} • {book.condition} {book.college && book.college !== 'Not specified' ? `• ${book.college}` : ''}
+                <br /><span style={{ fontSize: '0.8rem', opacity: 0.8 }}>Listed by {book.sellerName || 'Anonymous'}</span>
+              </p>
               
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.8rem' }}>
                 <span style={{ fontWeight: 'bold', fontSize: '1.1rem', color: 'var(--primary-color)' }}>{book.price}</span>
                 <span style={{ textDecoration: 'line-through', color: 'var(--text-muted)', fontSize: '0.8rem' }}>{book.originalPrice}</span>
               </div>
               
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.8rem' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'auto', paddingTop: '0.8rem' }}>
                 {(book.sellerId === user?.id || (book.sellerName === 'You' && !book.sellerId) || user?.isAdmin) ? (
                   <Button 
                     variant="outline" 
@@ -184,9 +249,20 @@ const SecondHandBooks = () => {
                 ) : (
                   <Button variant="secondary" size="sm" fullWidth onClick={() => handleContactSeller(book)}>Contact Seller</Button>
                 )}
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => handleShare(book)}
+                  style={{ padding: '0.5rem', minWidth: '40px' }}
+                  title="Share this listing"
+                >
+                  <Share2 size={16} />
+                </Button>
+              </div>
               </div>
             </Card>
-          ))
+            );
+          })
         )}
       </div>
 
@@ -272,8 +348,29 @@ const SecondHandBooks = () => {
             </div>
           </div> 
           <div className="modal-form-group">
-            <label>Upload Image</label>
-            <input type="file" accept="image/*" />
+            <label>Upload Image (Optional)</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <label style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '0.5rem', 
+                padding: '0.5rem 1rem', 
+                background: 'var(--surface-solid)', 
+                borderRadius: 'var(--border-radius-sm)', 
+                cursor: 'pointer',
+                border: '1px dashed var(--accent-color)',
+                color: 'var(--text-main)'
+              }}>
+                <ImageIcon size={18} />
+                {imageFile ? imageFile.name.substring(0, 15) + '...' : 'Choose File'}
+                <input 
+                  type="file" 
+                  accept="image/*" 
+                  style={{ display: 'none' }}
+                  onChange={e => setImageFile(e.target.files[0])}
+                />
+              </label>
+            </div>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1.5rem' }}>
             <Button variant="secondary" onClick={() => setIsSellModalOpen(false)}>Cancel</Button>

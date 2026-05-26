@@ -9,20 +9,26 @@ import {
   sendEmailVerification
 } from 'firebase/auth';
 import { auth } from '../firebase';
+import { saveUserProfile, getUserProfile, getWishlist, addToWishlist, removeFromWishlist } from '../utils/storage';
+import { toast } from 'react-hot-toast';
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [wishlist, setWishlist] = useState([]);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
         // List of admin emails
         const adminEmails = ['tauqueeralam715@gmail.com', 'tauqueer0410@gmail.com', 'admin@tauqueeralam.com', 'tauqueeralam@gmail.com'];
         const userEmail = currentUser.email?.toLowerCase();
         const isAdmin = adminEmails.includes(userEmail);
+
+        // Fetch custom user profile (like college name)
+        const userProfile = await getUserProfile(currentUser.uid);
 
         setUser({
           id: currentUser.uid,
@@ -30,10 +36,17 @@ export const AuthProvider = ({ children }) => {
           name: currentUser.displayName || currentUser.email.split('@')[0],
           avatar: '🎓',
           emailVerified: currentUser.emailVerified,
-          isAdmin: isAdmin
+          isAdmin: isAdmin,
+          college: userProfile?.college || 'Not specified'
         });
+        
+        // Fetch user's wishlist
+        const userWishlist = await getWishlist(currentUser.uid);
+        setWishlist(userWishlist);
+
       } else {
         setUser(null);
+        setWishlist([]);
       }
       setLoading(false);
     });
@@ -41,9 +54,15 @@ export const AuthProvider = ({ children }) => {
     return () => unsubscribe();
   }, []);
 
-  const register = async (name, email, password) => {
+  const register = async (name, email, password, college) => {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(userCredential.user, { displayName: name });
+    
+    // Save custom fields like college to Firestore
+    if (college) {
+      await saveUserProfile(userCredential.user.uid, { college });
+    }
+
     await sendEmailVerification(userCredential.user);
   };
 
@@ -65,8 +84,43 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateCollege = async (collegeName) => {
+    if (user && user.id) {
+      await saveUserProfile(user.id, { college: collegeName });
+      setUser({ ...user, college: collegeName });
+    }
+  };
+
+  const toggleWishlist = async (item) => {
+    if (!user) {
+      toast.error('Please login to save items.');
+      return;
+    }
+    
+    const isSaved = wishlist.some(w => w.id === item.id);
+    
+    // Optimistic UI update
+    if (isSaved) {
+      setWishlist(wishlist.filter(w => w.id !== item.id));
+      try {
+        await removeFromWishlist(user.id, item.id);
+        toast.success('Removed from wishlist');
+      } catch (error) {
+        setWishlist([...wishlist, item]); // revert on failure
+      }
+    } else {
+      setWishlist([item, ...wishlist]);
+      try {
+        await addToWishlist(user.id, item);
+        toast.success('Saved to wishlist');
+      } catch (error) {
+        setWishlist(wishlist.filter(w => w.id !== item.id)); // revert
+      }
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, resetPassword, resendVerification, loading }}>
+    <AuthContext.Provider value={{ user, login, register, logout, resetPassword, resendVerification, updateCollege, toggleWishlist, wishlist, loading }}>
       {!loading && children}
     </AuthContext.Provider>
   );

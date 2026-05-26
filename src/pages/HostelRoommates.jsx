@@ -3,13 +3,13 @@ import Card from '../components/Card';
 import Button from '../components/Button';
 import SearchBar from '../components/SearchBar';
 import Modal from '../components/Modal';
-import { MapPin, User, Home as HomeIcon, Plus, Trash2 } from 'lucide-react';
+import { MapPin, User, Home as HomeIcon, Plus, Trash2, Share2, Heart } from 'lucide-react';
 import { getHostels, saveHostel, deleteHostel } from '../utils/storage';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
 const HostelRoommates = () => {
-  const { user } = useAuth();
+  const { user, toggleWishlist, wishlist } = useAuth();
   const [listings, setListings] = useState([]);
   const [filteredListings, setFilteredListings] = useState([]);
   const [activeFilter, setActiveFilter] = useState('All'); // All, PG, Roommate
@@ -24,7 +24,8 @@ const HostelRoommates = () => {
     location: '', 
     rent: '',
     preferences: '',
-    whatsapp: ''
+    whatsapp: '',
+    gender: 'Any'
   });
 
   useEffect(() => {
@@ -73,7 +74,7 @@ const HostelRoommates = () => {
       setListings([newItem, ...listings]);
       toast.success('Listing posted successfully!');
       setIsAddModalOpen(false);
-      setFormData({ title: '', type: 'PG', location: '', rent: '', preferences: '', whatsapp: '' });
+      setFormData({ title: '', type: 'PG', location: '', rent: '', preferences: '', whatsapp: '', gender: 'Any' });
     } catch (error) {
       toast.error('Failed to post listing.');
     } finally {
@@ -85,6 +86,22 @@ const HostelRoommates = () => {
     const message = `Hi, I saw your ad for "${listing.title}" in ${listing.location} on the Student Marketplace. Is it still available?`;
     const whatsappUrl = `https://wa.me/${listing.whatsapp}?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
+  };
+
+  const handleShare = async (listing) => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Student Marketplace - ${listing.title}`,
+          text: `Check out this ${listing.type} listing in ${listing.location} on Student Marketplace!`,
+          url: window.location.href,
+        });
+      } catch (error) {
+        console.log('Error sharing:', error);
+      }
+    } else {
+      toast.error('Sharing is not supported on this browser.');
+    }
   };
 
   return (
@@ -118,13 +135,25 @@ const HostelRoommates = () => {
         {filteredListings.length === 0 ? (
           <p style={{ color: 'var(--text-muted)' }}>No listings found.</p>
         ) : (
-          filteredListings.map(listing => (
+          filteredListings.map(listing => {
+            const isSaved = wishlist?.some(w => w.id === listing.id);
+            return (
               <Card 
                 key={listing.id} 
-                style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', cursor: listing.posterId === user?.id ? 'default' : 'pointer' }} 
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', cursor: listing.posterId === user?.id ? 'default' : 'pointer', position: 'relative' }} 
                 onClick={() => listing.posterId !== user?.id && handleContactPoster(listing)}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <button 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleWishlist(listing);
+                  }} 
+                  style={{ position: 'absolute', top: '10px', right: '10px', background: 'var(--surface-solid)', border: '1px solid var(--surface-border)', borderRadius: '50%', padding: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}
+                >
+                  <Heart size={18} fill={isSaved ? "var(--secondary-color)" : "transparent"} color={isSaved ? "var(--secondary-color)" : "var(--text-muted)"} />
+                </button>
+                
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingRight: '2.5rem' }}>
                   <span style={{ 
                     display: 'inline-flex', 
                     alignItems: 'center', 
@@ -157,6 +186,18 @@ const HostelRoommates = () => {
                         <Trash2 size={16} /> Delete
                       </Button>
                     )}
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleShare(listing);
+                      }}
+                      style={{ padding: '0.5rem', minWidth: '40px' }}
+                      title="Share this listing"
+                    >
+                      <Share2 size={16} />
+                    </Button>
                   </div>
                 </div>
                 
@@ -166,13 +207,20 @@ const HostelRoommates = () => {
                   <MapPin size={14} /> {listing.location}
                 </div>
                 
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', borderTop: '1px solid var(--surface-border)', paddingTop: '0.8rem', marginTop: '0.2rem' }}>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', borderTop: '1px solid var(--surface-border)', paddingTop: '0.8rem', marginTop: '0.8rem' }}>
                   <strong>Prefs:</strong> {listing.preferences}
+                  {listing.gender && listing.gender !== 'Any' && (
+                    <span style={{ marginLeft: '0.5rem', padding: '0.1rem 0.4rem', background: 'rgba(255,255,255,0.1)', borderRadius: 'var(--border-radius-sm)', fontSize: '0.75rem' }}>
+                      {listing.gender} Only
+                    </span>
+                  )}
+                  <div style={{ marginTop: '0.4rem', opacity: 0.8 }}>Listed by {listing.posterName || 'Anonymous'}</div>
                 </div>
               </Card>
-            ))
-          )}
-        </div>
+            );
+          })
+        )}
+      </div>
 
         <Modal 
           isOpen={isAddModalOpen} 
@@ -198,6 +246,17 @@ const HostelRoommates = () => {
               >
                 <option value="PG">PG</option>
                 <option value="Roommate">Roommate</option>
+              </select>
+            </div>
+            <div className="modal-form-group">
+              <label>Preferred Gender</label>
+              <select 
+                value={formData.gender} 
+                onChange={e => setFormData({...formData, gender: e.target.value})}
+              >
+                <option value="Any">Any / No Preference</option>
+                <option value="Male">Male Only</option>
+                <option value="Female">Female Only</option>
               </select>
             </div>
             <div className="modal-form-group">

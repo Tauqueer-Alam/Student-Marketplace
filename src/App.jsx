@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Navigation from './components/Navigation';
+import Footer from './components/Footer';
 import { Toaster } from 'react-hot-toast';
 
 import NotesMarketplace from './pages/NotesMarketplace';
@@ -48,6 +49,7 @@ const AppContent = () => {
           <Route path="/disclaimer" element={<Disclaimer />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <Footer />
       </main>
       <Navigation />
     </div>

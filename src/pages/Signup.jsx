@@ -9,6 +9,7 @@ const Signup = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [college, setCollege] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -31,10 +32,12 @@ const Signup = () => {
     setIsLoading(true);
 
     try {
-      if (name && email && password) {
-        await register(name, email, password);
+      if (name && email && password && college) {
+        await register(name, email, password, college);
         toast.success('Account created! Please verify your email.');
         navigate('/verify-email');
+      } else {
+        toast.error('Please fill in all fields.');
       }
     } catch (err) {
       const message = getFriendlyErrorMessage(err.code);
@@ -65,6 +68,29 @@ const Signup = () => {
               onChange={(e) => setName(e.target.value)}
               disabled={isLoading}
             />
+          </div>
+          <div className="modal-form-group">
+            <label>College / University</label>
+            <input 
+              type="text" 
+              list="college-list"
+              placeholder="e.g., Delhi University" 
+              required 
+              value={college}
+              onChange={(e) => setCollege(e.target.value)}
+              disabled={isLoading}
+            />
+            <datalist id="college-list">
+              <option value="Delhi University (DU)" />
+              <option value="IP University (GGSIPU)" />
+              <option value="IIT Delhi" />
+              <option value="Gurugram University" />
+              <option value="Amity University" />
+              <option value="Jamia Millia Islamia" />
+              <option value="Jawaharlal Nehru University (JNU)" />
+              <option value="DTU (Delhi Technological University)" />
+              <option value="NSUT (Netaji Subhas University of Technology)" />
+            </datalist>
           </div>
           <div className="modal-form-group">
             <label>Email Address</label>

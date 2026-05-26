@@ -2,10 +2,13 @@ import React, { useState, useEffect } from 'react';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import SearchBar from '../components/SearchBar';
-import { Star } from 'lucide-react';
+import { Star, Share2, Heart } from 'lucide-react';
 import { getTutors } from '../utils/storage';
+import { toast } from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
 
 const TutorFreelance = () => {
+  const { toggleWishlist, wishlist } = useAuth();
   const [services, setServices] = useState([]);
   const [filteredServices, setFilteredServices] = useState([]);
   const [activeFilter, setActiveFilter] = useState('All');
@@ -35,6 +38,22 @@ const TutorFreelance = () => {
     setFilteredServices(result);
   }, [searchQuery, activeFilter, services]);
 
+  const handleShare = async (service) => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Student Marketplace - ${service.title}`,
+          text: `Check out ${service.provider}'s ${service.category} services on Student Marketplace!`,
+          url: window.location.href,
+        });
+      } catch (error) {
+        console.log('Error sharing:', error);
+      }
+    } else {
+      toast.error('Sharing is not supported on this browser.');
+    }
+  };
+
   return (
     <div className="page-container">
       <header style={{ marginBottom: '2rem' }}>
@@ -61,8 +80,10 @@ const TutorFreelance = () => {
         {filteredServices.length === 0 ? (
           <p style={{ color: 'var(--text-muted)' }}>No services found.</p>
         ) : (
-          filteredServices.map(service => (
-            <Card key={service.id} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem' }}>
+          filteredServices.map(service => {
+            const isSaved = wishlist?.some(w => w.id === service.id);
+            return (
+            <Card key={service.id} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', position: 'relative' }}>
               <div style={{ 
                 width: '50px', 
                 height: '50px', 
@@ -79,8 +100,16 @@ const TutorFreelance = () => {
               </div>
               
               <div style={{ flex: 1 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingRight: '2rem' }}>
                   <h3 style={{ fontSize: '1rem', margin: 0 }}>{service.title}</h3>
+                  <button 
+                    onClick={() => toggleWishlist(service)} 
+                    style={{ position: 'absolute', top: '10px', right: '10px', background: 'transparent', border: 'none', padding: '0.2rem', cursor: 'pointer', display: 'flex' }}
+                  >
+                    <Heart size={18} fill={isSaved ? "var(--secondary-color)" : "transparent"} color={isSaved ? "var(--secondary-color)" : "var(--text-muted)"} />
+                  </button>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.1rem', fontSize: '0.8rem', color: 'var(--warning)' }}>
                     <Star size={12} fill="currentColor" /> {service.rating}
                   </span>
@@ -88,11 +117,23 @@ const TutorFreelance = () => {
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '0.2rem 0' }}>By {service.provider} • {service.category}</p>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem' }}>
                   <span style={{ fontWeight: '500', fontSize: '0.9rem', color: 'var(--accent-color)' }}>{service.price}</span>
-                  <Button variant="primary" size="sm" onClick={() => alert(`Booking ${service.title}...`)}>Book</Button>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <Button variant="primary" size="sm" onClick={() => alert(`Booking ${service.title}...`)}>Book</Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => handleShare(service)}
+                      style={{ padding: '0.5rem', minWidth: '40px' }}
+                      title="Share this service"
+                    >
+                      <Share2 size={16} />
+                    </Button>
+                  </div>
                 </div>
               </div>
             </Card>
-          ))
+            );
+          })
         )}
       </div>
     </div>
